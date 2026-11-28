@@ -23,6 +23,12 @@ class Notification
     public function __construct($input_source = "php://input")
     {
         $raw_notification = json_decode(file_get_contents($input_source), true);
+        if (!is_array($raw_notification) || empty($raw_notification['transaction_id'])) {
+            throw new \Exception(
+                'Invalid Midtrans notification: the request body must be a JSON object with a transaction_id. ' .
+                'Notification only handles the HTTP POST that Midtrans sends to your notification URL.'
+            );
+        }
         $status_response = Transaction::status($raw_notification['transaction_id']);
         $this->response = $status_response;
     }
