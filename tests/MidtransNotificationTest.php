@@ -41,6 +41,40 @@ class MidtransNotificationTest extends \PHPUnit_Framework_TestCase
         unlink($tmpfname);
     }
 
+    public function invalidNotificationBodies()
+    {
+        return array(
+            'empty body' => array(''),
+            'invalid JSON' => array('transaction_id=826acc53'),
+            'JSON without transaction_id' => array('{"order_id": "2014040745"}'),
+            'JSON that is not an object' => array('"826acc53"'),
+        );
+    }
+
+    /**
+     * @dataProvider invalidNotificationBodies
+     */
+    public function testRejectsInvalidBodyWithoutCallingTheApi($body)
+    {
+        $tmpfname = tempnam(sys_get_temp_dir(), "midtrans_test");
+        file_put_contents($tmpfname, $body);
+
+        MT_Tests::$stubHttp = true;
+        MT_Tests::$stubHttpResponse = TEST_CAPTURE_JSON;
+
+        Config::$serverKey = 'dummy';
+        try {
+            new Notification($tmpfname);
+            $this->fail('Expected an exception for an invalid notification body');
+        } catch (\Exception $e) {
+            $this->assertTrue(strpos($e->getMessage(), 'transaction_id') !== false, $e->getMessage());
+        }
+
+        $this->assertNull(MT_Tests::$lastHttpRequest);
+
+        unlink($tmpfname);
+    }
+
     public function tearDown()
     {
         MT_Tests::reset();
